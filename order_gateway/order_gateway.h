@@ -11,6 +11,7 @@
 #include "sockets.h"
 #include <unistd.h>
 #include <unordered_map>
+#include "lock_free_queue.h"
 
 namespace exchange {
 
@@ -97,11 +98,13 @@ namespace exchange {
     class OrderGateway final {
     public:
 
-        OrderGateway(std::string ip, std::string interface, int port, int ttl, Logger *logger);
+        OrderGateway(std::string ip, std::string interface, int port, int ttl, Logger *logger,
+                        LockFreeQueue<clientResponseTypeDef> *responsesQueue, 
+                        LockFreeQueue<clientRequestTypeDef> *requestsQueue);
         ~OrderGateway();
 
-        static constexpr size_t CLIENT_RESPONSE_SIZE = 0;
-        static constexpr size_t CLIENT_REQUEST_SIZE  = 0;
+        static constexpr size_t CLIENT_RESPONSE_SIZE = 52;
+        static constexpr size_t CLIENT_REQUEST_SIZE  = 36;
 
         /**
          * @brief sets _run as true and starts the _orderGatewayThread
@@ -162,6 +165,9 @@ namespace exchange {
 
         Logger *_logger;
 
+        LockFreeQueue<clientResponseTypeDef> *_responsesQueue = nullptr;
+        LockFreeQueue<clientRequestTypeDef> *_requestsQueue = nullptr;
+
         static const size_t RECV_VECT_SIZE = 64;
         static const size_t SEND_VECT_SIZE = 64;
 
@@ -171,7 +177,8 @@ namespace exchange {
             int fd = -1;
             std::vector<uint8_t> sendBuf;
             std::vector<uint8_t> receivedBuf;
-            int sentBytes = 0;
+            size_t sentBytes = 0;
+            bool readClosed = false;
 
         };
 
@@ -202,8 +209,21 @@ namespace exchange {
 
         void closeConnection(int fd);
 
+        /**
+         * @brief pushes client's request to the queue of requests
+         */
         bool receiveClientRequests(int fd);
+
+        /**
+         * @brief 
+         */
         bool sendClientResponses(int fd);
+
+        /**
+         * @brief gets client responses from the queue, serializes them and puts to the sendBuf
+         *        of the Connection struct. The Connection is found by the clientId.
+         */
+        void drainClientResponses();
 
     };
 

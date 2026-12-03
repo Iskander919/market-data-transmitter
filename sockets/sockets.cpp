@@ -215,7 +215,7 @@ int Sockets::createSocket(const std::string &tIp,
         }
         // setting socket as listening 
         if(isListening && setsockopt(socketFileDescriptor, SOL_SOCKET, SO_REUSEADDR, 
-            reinterpret_cast<const char*>(&one), sizeof(one) == -1)) {
+            reinterpret_cast<const char*>(&one), sizeof(one)) == -1) {
 
                 return -1;
 
