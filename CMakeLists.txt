@@ -9,6 +9,7 @@ include(CTest)
 
 add_library(market_data_core
     market_data_publisher/md_protocol.cpp
+    market_data_publisher/md_publisher.cpp
     matching_engine/matching_engine.cpp
     order_gateway/order_gateway.cpp
     limit_order_book/limit_order_book.cpp
@@ -24,6 +25,7 @@ target_include_directories(market_data_core PUBLIC
     mem_pool/
     limit_order_book/
     sockets/
+
 )
 
 add_executable(market_data_transmitter
