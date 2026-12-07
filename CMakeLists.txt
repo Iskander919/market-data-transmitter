@@ -27,7 +27,8 @@ target_include_directories(market_data_core PUBLIC
 )
 
 add_executable(market_data_transmitter
-    examples/limit_order_book.cpp
+    # examples/limit_order_book.cpp
+    examples/order_gateway_example.cpp
     sockets/sockets.cpp
 )
 
@@ -57,4 +58,37 @@ if(BUILD_TESTING)
         NAME limit_order_book_tests
         COMMAND limit_order_book_tests
     )
+
+    add_executable(order_gateway_tests
+        tests/order_gateway_tests.cpp
+    )
+
+    target_link_libraries(order_gateway_tests
+        PRIVATE
+            market_data_core
+            GTest::gtest_main
+    )
+
+    add_test(
+        NAME order_gateway_tests
+        COMMAND order_gateway_tests
+    )
+
+    add_executable(matching_engine_tests
+        tests/matching_engine_tests.cpp
+    )
+
+    target_link_libraries(matching_engine_tests
+        PRIVATE
+            market_data_core
+            GTest::gtest_main
+    )
+
+    add_test(
+        NAME matching_engine_tests
+        COMMAND matching_engine_tests
+    )
+
+    set_tests_properties(matching_engine_tests PROPERTIES TIMEOUT 30)
+
 endif()

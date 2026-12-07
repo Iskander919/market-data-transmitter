@@ -13,7 +13,7 @@
  */
 exchange::MatchingEngine::MatchingEngine(exchange::MarketUpdateLFQueue *marketUpdateLfQueue, 
     exchange::ClientReqLFQueue *clientRequestLFQueue, 
-    exchange::CLientResponseLFQueue *clientResponseLFQueue, 
+    exchange::ClientResponseLFQueue *clientResponseLFQueue, 
     Logger *logger) : 
     _marketUpdateLfQueue(marketUpdateLfQueue), 
     _clientReqLFQueue(clientRequestLFQueue),

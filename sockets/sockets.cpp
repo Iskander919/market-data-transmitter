@@ -187,6 +187,8 @@ int Sockets::createSocket(const std::string &tIp,
         // failed to get file descriptor of the socket 
         if(socketFileDescriptor == -1) {
 
+            std::perror("Sockets::createSocket(): error opening socket");
+
             return -1;
 
         }

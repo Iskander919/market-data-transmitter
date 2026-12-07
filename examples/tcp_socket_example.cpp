@@ -30,7 +30,7 @@ int main() {
         false,
         1,
         false,
-        logger);
+        &logger);
 
     // char data[4] = {0x01, 0x02, 0x03, 0x32};
     std::array<uint8_t, 4> data = {0x01, 0x02, 0x03, 0x32};

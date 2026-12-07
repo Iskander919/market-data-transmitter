@@ -26,7 +26,7 @@ namespace exchange {
     typedef LockFreeQueue<exchange::clientRequestTypeDef> ClientReqLFQueue;
 
     // data that comes to order gateway
-    typedef LockFreeQueue<exchange::clientResponseTypeDef> CLientResponseLFQueue;
+    typedef LockFreeQueue<exchange::clientResponseTypeDef> ClientResponseLFQueue;
 
 
     class MatchingEngine {
@@ -34,7 +34,7 @@ namespace exchange {
 
         explicit MatchingEngine(exchange::MarketUpdateLFQueue *marketUpdateLfQueue, 
                                 exchange::ClientReqLFQueue *clientRequestLFQueue, 
-                                exchange::CLientResponseLFQueue *clientResponseLFQueue, 
+                                exchange::ClientResponseLFQueue *clientResponseLFQueue, 
                                 Logger *logger);
 
         ~MatchingEngine();
@@ -59,7 +59,7 @@ namespace exchange {
 
         ClientReqLFQueue    *_clientReqLFQueue;
 
-        CLientResponseLFQueue *_clientResponseLFQueue;
+        ClientResponseLFQueue *_clientResponseLFQueue;
 
         std::atomic<bool> _isRunning;
 

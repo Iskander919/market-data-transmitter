@@ -41,7 +41,7 @@ auto drainQueue(Queue& queue) {
 class LimitOrderBookTest : public ::testing::Test {
 protected:
     ClientReqLFQueue requestQueue{128};
-    CLientResponseLFQueue responseQueue{128};
+    ClientResponseLFQueue responseQueue{128};
     MarketUpdateLFQueue marketUpdateQueue{128};
 
     Logger logger{makeLogFileName()};

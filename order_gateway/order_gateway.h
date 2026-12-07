@@ -109,12 +109,12 @@ namespace exchange {
         /**
          * @brief sets _run as true and starts the _orderGatewayThread
          */
-        void startOrderGatewayThread();
+        bool startOrderGatewayThread();
 
         /**
          * @brief sets _run flag as false  
          */
-        void stopGatewayThread();
+        bool stopOrderGatewayThread();
 
         /**
          * @brief gets client's request represented as byte flow and converts it to the clientRequestTypeDef
@@ -207,6 +207,9 @@ namespace exchange {
          */
         void handleClientEvents(int fd, uint32_t mask);
 
+        /**
+         * @brief
+         */
         void closeConnection(int fd);
 
         /**

@@ -3,10 +3,11 @@
 exchange::clientResponseTypeDef::clientResponseTypeDef() :  
     clientId(CLIENT_ID_INVALID), tickerId(TICKER_ID_INVALID), marketOrderId(ORDER_ID_INVALID), 
     clientOrderId(ORDER_ID_INVALID), sideValue(side::INVALID), priceValue(PRICE_INVALID), 
-    qty(QUANTITY_INVALID), leavesQty(QUANTITY_INVALID) { }
+    qty(QUANTITY_INVALID), leavesQty(QUANTITY_INVALID), responseStatus(clientResponseTypeEnum::INVALID) { }
 
 std::string exchange::clientResponseTypeDef::toString() {
 
+    // to fix
     return "";
 
 }
@@ -17,6 +18,7 @@ exchange::clientRequestTypeDef::clientRequestTypeDef() :
 
 std::string exchange::clientRequestTypeDef::toString() {
 
+    // to fix
     return "";
 
 }
@@ -46,7 +48,12 @@ namespace exchange {
             _responsesQueue = responsesQueue;
 
         }
-    OrderGateway::~OrderGateway() { }
+
+    OrderGateway::~OrderGateway() { 
+
+        stopOrderGatewayThread();
+
+    }
 
     /**
      * @brief opens listening TCP non-blocking socket an returns its file descriptor
@@ -55,6 +62,8 @@ namespace exchange {
 
         // opening listening socket 
         int socketFileDesc = sockets.createSocket(_ip, _interface, _port, false, false, true, _ttl, false, _logger);
+
+        _socketFd = socketFileDesc;
 
         return socketFileDesc;
 
@@ -98,6 +107,8 @@ namespace exchange {
 
         }
 
+        _epollFd = epollFd;
+
         return epollFd;
 
     }
@@ -123,6 +134,8 @@ namespace exchange {
             std::abort();
 
         }
+
+        // std::cout << "OrderGateway::runGateway: _run: " << _run << std::endl;
 
         while(_run) {
 
@@ -169,8 +182,10 @@ namespace exchange {
                     // whose connections we are gonna accept
                     if(mask & EPOLLIN) {
 
-                        if(acceptConnections() == -1)
+                        if(acceptConnections() == -1) {
+                            std::cerr << "OrderGateway::runGateway: acceptConnections returned -1" << std::endl;
                             break;
+                        }
 
                     }
 
@@ -189,6 +204,8 @@ namespace exchange {
             drainClientResponses();
  
         }
+
+        // std::cout << "OrderGateway::runGateway: quit" << std::endl;
 
     }
 
@@ -242,13 +259,19 @@ namespace exchange {
 
         Connection connection;
         connection.fd = clientFd; 
-        connection.sendBuf.reserve(SEND_VECT_SIZE);
-        connection.receivedBuf.reserve(RECV_VECT_SIZE); 
 
         // adding the connection to the map
-        try{_connectionsMap.try_emplace(clientFd); } 
+        try {
 
-        catch (std::exception ex) {
+            // dynamic memory allocation - bad
+            connection.sendBuf.reserve(SEND_VECT_SIZE);
+            connection.receivedBuf.reserve(RECV_VECT_SIZE); 
+
+            _connectionsMap.try_emplace(clientFd, std::move(connection)); 
+
+        } 
+
+        catch (const std::exception ex) {
 
             std::cerr << "OrderGateway::acceptConnections(): adding to _connectionsMap failed" << std::endl;
             // de-register in the epoll
@@ -259,7 +282,7 @@ namespace exchange {
 
         }
 
-        _connectionsMap.at(clientFd) = connection;
+        // _connectionsMap.at(clientFd) = connection;
 
         return clientFd;
 
@@ -407,8 +430,6 @@ namespace exchange {
 
                         std::cerr << "OrderGateway::receiveClientRequests: clientId in _connectionsMap does not match\
                             with clientId in _clientIdToFd map\n";
-
-                        _run = false;
 
                         return false;
 
@@ -731,5 +752,78 @@ namespace exchange {
 
         }
     }
+
+    /**
+     * @brief
+     */
+    bool OrderGateway::startOrderGatewayThread() {
+
+        // preventing the double start of the thread
+        if(_orderGatewayThread.joinable())
+            return false;
+
+        _run = true;
+
+        try { 
+
+            while(_run == false) { }
+
+            _orderGatewayThread = std::thread([this](){
+
+                runGateway();
+
+            });
+        }
+
+        catch (const std::exception ex) {
+
+            _run = false;
+
+            std::cerr << "OrderGateway::startOrderGatewayThread:caught an exception\n";
+            _logger -> log("OrderGateway::startOrderGatewayThread:caught an exception\n");
+
+            return false;
+
+        }
+
+        return true;
+
+    }
+
+    /**
+     * @brief
+     */
+    bool OrderGateway::stopOrderGatewayThread() {
+
+        _run = false;
+
+        if(_orderGatewayThread.joinable())
+            _orderGatewayThread.join();
+
+        // cleaning maps, sockets
+        while(!_connectionsMap.empty()) {
+
+            closeConnection(_connectionsMap.begin() -> first);
+        }
+
+        _clientIdToFd.clear();
+
+        if(_socketFd >= 0) {
+
+            close(_socketFd);
+            _socketFd = -1;
+        }
+
+        if(_epollFd >= 0) {
+
+            close(_epollFd);
+            _epollFd = -1;
+
+        }
+
+        return true;
+
+    }
+
 
 }
