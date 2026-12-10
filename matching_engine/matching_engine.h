@@ -53,6 +53,8 @@ namespace exchange {
 
         void run() noexcept;
 
+        void printBook(ticker_id tickerId);
+
     private:
 
         MarketUpdateLFQueue *_marketUpdateLfQueue;

@@ -15,14 +15,16 @@
 
 namespace exchange {
 
+
     enum class clientResponseTypeEnum : uint8_t {
 
-        INVALID         = 0,
-        ACCEPTED        = 1,
-        CANCELED        = 2,
-        FILLED          = 3,
-        CANCEL_REJECTED = 4,
-        REJECTED        = 5
+        INVALID         = 0, // in case the client's request is not valid
+        ACCEPTED        = 1, // in case the client's request is valid and is being processed
+        CANCELED        = 2, // in case it is impossible to process the order (not enough space in mempool)
+        FILLED          = 3, // in case of executing a deal between passive and agressive order 
+        CANCEL_REJECTED = 4, // in case it is impossible to cancel the request
+        REJECTED        = 5  // if it is impossible to process or add the order to the book
+                             // (e. g. the ticker_id is invalid or some fields are incorrect)
 
     };
 

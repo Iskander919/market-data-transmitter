@@ -428,8 +428,8 @@ namespace exchange {
                     std::unordered_map<client_id, int>::iterator clientIdFdIt = _clientIdToFd.find(clientId);
                     if(clientIdFdIt -> second != it -> second.fd) {
 
-                        std::cerr << "OrderGateway::receiveClientRequests: clientId in _connectionsMap does not match\
-                            with clientId in _clientIdToFd map\n";
+                        std::cerr << "OrderGateway::receiveClientRequests: clientId in _connectionsMap does not match \
+    with clientId in _clientIdToFd map\n";
 
                         return false;
 

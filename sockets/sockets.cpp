@@ -283,9 +283,12 @@ ssize_t Sockets::udpSend(int fileDescriptor,
     destination.sin_port   = htons(port);
 
     // converting ip string to byte sequence
-    if(inet_pton(AF_INET, ip.c_str(), &destination.sin_addr) != 1)
+    if(inet_pton(AF_INET, ip.c_str(), &destination.sin_addr) != 1) {
+
+        errno = EINVAL;
         return -1; 
 
+    }
 
     ssize_t send = sendto(fileDescriptor, 
         data, 
@@ -293,9 +296,6 @@ ssize_t Sockets::udpSend(int fileDescriptor,
         0, 
         reinterpret_cast<sockaddr*>(&destination),
         sizeof(destination));
-
-    if(send == -1)
-        perror("sendto");
 
     return send;
 

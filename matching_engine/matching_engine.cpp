@@ -216,3 +216,21 @@ void exchange::MatchingEngine::run() noexcept {
     }
 
 }
+
+/**
+ * @brief
+ */
+void exchange::MatchingEngine::printBook(ticker_id tickerId) {
+
+    MEOrderBook *book = orderBookArray.at(tickerId);
+
+    if(book == nullptr) {
+
+        std::cerr << "MatchingEngine::printBook: book is nullptr\n";
+        return;
+        
+    }
+
+    book -> print();
+
+}
