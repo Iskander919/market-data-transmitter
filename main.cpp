@@ -1,46 +1,82 @@
+
+#include <chrono>
 #include <iostream>
-#include <iomanip>
-#include "sockets.h"
-#include "md_protocol.h"
+#include <thread>
+#include "limit_order_book.h"
 #include "matching_engine.h"
+#include "md_publisher.h"
+#include <csignal>
 
-std::ostream &operator << (std::ostream &ss, std::array<uint8_t, 
-    exchange::marketDataStructSize> &arr) {
+using namespace exchange;
 
-        for (uint8_t i : arr) {
+volatile sig_atomic_t running = 1;
 
-            ss << std::hex << std::setw(3) << (int)i << " ";
-            
-        }
+void signal_handler(int signum) {
 
-        return ss;
+    running = 0;
 
 }
 
 int main() {
 
-    /*
-    exchange::marketDataTypeDef mds;
-    mds.clientId = 1;
-    mds.orderId = 1;
-    mds.priceValue = 1;
-    mds.priorityValue = 1;
-    mds.quant = 1;
-    mds.sideValue = exchange::side::SELL;
-    mds.tickerId = 1;
+    struct sigaction sa{ };
+    sa.sa_handler = signal_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
 
-    std::array<uint8_t, 43> arr = MarketDataProtocolUtils::combineByteSequence(mds);
+    if (sigaction(SIGINT, &sa, nullptr) != 0) {
+        std::cerr << "Ошибка регистрации обработчика сигнала\n";
+        return 1;
+    }
 
-    std::cout << arr << std::endl; 
-    */
+    std::cout << "Started the market data transmitter" << std::endl;
 
-    std::cout << "Yo! Market data transmitter started" << std::endl;
+    // init logger 
+    Logger logger("order_gate_log.txt");
+    logger.startLoggerThread();
 
-    Sockets s;
+    logger.log("main: start the market data transmitter\n");
 
-    std::string ip = s.getInterfaceIp("lo");
+    // allocating memory for lock-free queues
+    ClientReqLFQueue      requests_queue(256);
+    ClientResponseLFQueue responses_queue(256);
+    MarketUpdateLFQueue   market_update_queue(256);
 
-    std::cout << "ip: " << ip << std::endl;
+    // initing matching engine
+    MatchingEngine engine(&market_update_queue, &requests_queue, &responses_queue, &logger);
+    engine.start();
+
+    // initing order gateway (it processes clients' requests and sends responses)
+    OrderGateway order_gateway("", "lo", 9000, 64, &logger, &responses_queue, &requests_queue);
+    int sfd = order_gateway.initSocket();
+    int efd = order_gateway.epollConfigure(sfd);
+
+    // initing market data publisher (it sends UDP updates for clients)
+    MDPublisher publisher("239.1.1.1", 9001, "lo", 64, &logger, &market_update_queue);
+    publisher.initUdpSocket();
+    publisher.startPublisherThread();
+
+    std::cout << "socket fd: " << sfd << std::endl; 
+    std::cout << "epoll fd: " << efd << std::endl;
+
+    bool started = order_gateway.startOrderGatewayThread();
+
+    std::cout << "started: " << started << std::endl;
+
+    while(running) {
+
+        engine.printBook(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+
+     }
+
+    std::cout << "Terminating all" << std::endl;
+
+    // terminating all threads
+    engine.stop();
+    order_gateway.stopOrderGatewayThread();
+    publisher.stopPublisherThread();
 
     return 0;
+    
 }
