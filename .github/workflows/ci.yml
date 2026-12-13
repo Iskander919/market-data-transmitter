@@ -24,7 +24,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++ cmake ninja-build libgtest-dev
+            g++ cmake ninja-build libgtest-dev pkg-config libdpdk-dev
+
+      - name: Verify DPDK dependency
+        run: pkg-config --modversion libdpdk
 
       - name: Configure
         run: >-
