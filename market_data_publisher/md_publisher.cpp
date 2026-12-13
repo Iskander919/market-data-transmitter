@@ -1,5 +1,67 @@
 #include "md_publisher.h"
 
+namespace exchange_dpdk {
+
+    MDPublisher::MDPublisher(int argc, char **argv) : _argc(argc), _argv(argv) { 
+
+        if(_argc == 0 || _argc < 0) {
+
+            std::cerr << "MDPublisher (DPDK):MDPublisher: argc = 0 or argc < 0\n";
+            std::abort();
+
+        }
+
+        if(_argv == nullptr) {
+
+            std::cerr << "MDPublisher (DPDK):MDPublisher argv = nullptr\n";
+            std::abort();
+
+        }
+
+    }
+    MDPublisher::~MDPublisher() { }
+
+    // configures EAL, ports, queues and mempool
+    int MDPublisher::initTransmitter() {
+
+        int returnVal = -1;
+
+        returnVal = rte_eal_init(_argc, _argv);
+
+        if(returnVal < 0) {
+
+            std::cerr << "MDPublisher (DPDK):initTransmitter: rte_eal_init() returned error:" << rte_errno << "\n";
+
+        }
+
+        int16_t id = 0;
+        int16_t totalPortCount = 0;
+
+        // detecting available ports and adding them to the array
+        // of available ports
+        RTE_ETH_FOREACH_DEV(id) {
+
+            port_ids[totalPortCount] = id; 
+
+            totalPortCount++;
+
+            if(totalPortCount > RTE_MAX_ETHPORTS) {
+
+                std::cerr << "MDPublisher (DPDK):initTransmitter: totalPortCount exceeded RTE_MAX_ETHPORTS\n";
+                rte_eal_cleanup();
+                
+                std::abort();
+            }
+
+        }
+
+
+        return 0;
+
+    }
+
+}
+
 namespace exchange {
     /**
     * @brief 

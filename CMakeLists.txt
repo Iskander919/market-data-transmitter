@@ -16,6 +16,12 @@ add_library(market_data_core
     sockets/sockets.cpp
 )
 
+# adding DPDK
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(DPDK REQUIRED IMPORTED_TARGET libdpdk)
+
+target_link_libraries(market_data_core PUBLIC PkgConfig::DPDK)
+
 target_include_directories(market_data_core PUBLIC
     logger/
     lock_free_queue/

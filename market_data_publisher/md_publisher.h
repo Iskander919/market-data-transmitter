@@ -11,6 +11,37 @@
 #include "matching_engine.h"
 #include "md_protocol.h"
 
+// dpdk headers
+#include <rte_eal.h>
+#include <rte_errno.h>
+#include <rte_ethdev.h>
+#include <rte_mbuf.h>
+
+namespace exchange_dpdk {
+
+    class MDPublisher {
+    public:
+
+        MDPublisher(int argc, char **argv);
+        ~MDPublisher();
+
+        int initTransmitter();
+
+    private:
+        exchange::MarketUpdateLFQueue *_marketUpdateQueue = nullptr;
+
+        rte_mempool *_mempool = nullptr;
+
+        int _argc = 0;
+        char **_argv = nullptr;
+
+        // array for storing port ids
+        uint16_t port_ids[RTE_MAX_ETHPORTS] = {0};
+
+    };
+
+}
+
 namespace exchange {
     // implements multicast UDP publisher
     class MDPublisher {
