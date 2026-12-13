@@ -67,3 +67,12 @@ is represented by the following table:
 5 Tests\
 6 Implement DPDK UDP market updater
 
+# Installation
+## Requirments
+OS: Linux
+
+## Installation steps
+1 Clone the repository: ```git clone git@github.com:Iskander919/market-data-transmitter```\
+2 Configure the project: '''cmake -S . -B build'''\
+3 Build the project: '''cmake --build build'''
+
