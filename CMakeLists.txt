@@ -36,7 +36,8 @@ target_include_directories(market_data_core PUBLIC
 
 add_executable(market_data_transmitter
     # examples/limit_order_book.cpp
-    examples/order_gateway_example.cpp
+    # examples/order_gateway_example.cpp
+    examples/dpdk_example.cpp
     sockets/sockets.cpp
 )
 

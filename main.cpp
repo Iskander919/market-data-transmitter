@@ -4,7 +4,6 @@
 #include <thread>
 #include "limit_order_book.h"
 #include "matching_engine.h"
-#include "md_publisher.h"
 #include <csignal>
 
 using namespace exchange;
@@ -51,11 +50,6 @@ int main() {
     int sfd = order_gateway.initSocket();
     int efd = order_gateway.epollConfigure(sfd);
 
-    // initing market data publisher (it sends UDP updates for clients)
-    MDPublisher publisher("239.1.1.1", 9001, "lo", 64, &logger, &market_update_queue);
-    publisher.initUdpSocket();
-    publisher.startPublisherThread();
-
     std::cout << "socket fd: " << sfd << std::endl; 
     std::cout << "epoll fd: " << efd << std::endl;
 
@@ -75,7 +69,6 @@ int main() {
     // terminating all threads
     engine.stop();
     order_gateway.stopOrderGatewayThread();
-    publisher.stopPublisherThread();
 
     return 0;
     

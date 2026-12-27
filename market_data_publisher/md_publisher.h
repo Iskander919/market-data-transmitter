@@ -1,12 +1,9 @@
 #pragma once
 
 #include <atomic>
-#include <chrono>
 #include <string>
-#include <thread>
 #include <iostream>
 
-#include "sockets.h"
 #include "lock_free_queue.h"
 #include "matching_engine.h"
 #include "md_protocol.h"
@@ -15,6 +12,7 @@
 #include <rte_eal.h>
 #include <rte_errno.h>
 #include <rte_ethdev.h>
+#include <rte_lcore.h>
 #include <rte_mbuf.h>
 
 namespace exchange_dpdk {
@@ -22,15 +20,32 @@ namespace exchange_dpdk {
     class MDPublisher {
     public:
 
-        MDPublisher(int argc, char **argv);
+        MDPublisher(int argc, char **argv, Logger *logger, exchange::MarketUpdateLFQueue *marketUpdateQueue);
         ~MDPublisher();
 
         int initTransmitter();
+        int runPublisher_DPDK();
+
+        // Configure before starting the publisher; serialize setters with start/stop.
+        // Return 0 on success, -EINVAL for invalid input, or -EBUSY while running.
+        // Invalid input leaves the previous configuration unchanged.
+        int setMacAddresses(const std::string &dstMacStr, const std::string &srcMacStr);
+
+        int setIPv4Addresses(const std::string &dstIp, const std::string &srcIp);
+
+        int setUDPPorts(int srcPort, int dstPort);
+
+        // Call after successful initTransmitter() and address/port configuration.
+        // Start, stop and destroy the publisher from the main EAL lcore.
+        int startPublisher(unsigned int lcoreId);
+        int stopPublisher();
 
     private:
         exchange::MarketUpdateLFQueue *_marketUpdateQueue = nullptr;
 
         rte_mempool *_mempool = nullptr;
+
+        Logger *_logger = nullptr;
 
         int _argc = 0;
         char **_argv = nullptr;
@@ -38,43 +53,48 @@ namespace exchange_dpdk {
         // array for storing port ids
         uint16_t port_ids[RTE_MAX_ETHPORTS] = {0};
 
-    };
+        const unsigned int MPOOL_CAPACITY       = 1023;
+        const unsigned int MPOOL_CACHE_CAPACITY = 512;
+        const uint16_t MPOOL_PRIVATE_CAPACITY = 0;
 
-}
+        const uint16_t RX_QUEUES = 0;
+        const uint16_t TX_QUEUES = 1;
 
-namespace exchange {
-    // implements multicast UDP publisher
-    class MDPublisher {
-    public:
+        int16_t coreSocketId = -1;
+        int16_t portSocketId = -1;
 
-        MDPublisher(std::string ip, int port, std::string interface, int ttl, Logger *logger, 
-            MarketUpdateLFQueue *marketUpdateQueue);
-        ~MDPublisher();
+        const uint16_t NB_TX_DESC = 256;
 
-        int initUdpSocket();
+        rte_eth_conf _portConf;
 
-        bool startPublisherThread();
-        
-        bool stopPublisherThread();
+        std::atomic<bool> _run = false;
 
-    private:
+        // mac address for ethernet 
+        const size_t MAC_SIZE = 6;
+        uint8_t _dstMac[6] = {};
+        uint8_t _srcMac[6] = {};
 
-        std::thread _publisherThread;
-        std::atomic<bool> _run;
+        // ip adresses
+        const size_t IP_SIZE = 4;
+        uint8_t _dstIp[4] = {};
+        uint8_t _srcIp[4] = {};
 
-        std::string _ip = "";
-        std::string _interface = "";
-        int _port = -1;
-        int _ttl  = -1;
-        Logger *_logger = nullptr;
+        // ports 
+        int _dstPort = -1;
+        int _srcPort = -1; 
 
-        Sockets socket;
-        int _fd = -1;
+        // defining bool variables that store the status of core components of DPDK
+        // publisher (eal, port, port operations)
+        bool _ealOwned    = false;
+        bool _portOwned   = false;
+        bool _portStarted = false;
 
-        MarketUpdateLFQueue *_marketUpdateQueue = nullptr;
+        uint16_t _portId = RTE_MAX_ETHPORTS;
 
+        // implements clenaup of the resources 
+        int publisherShutdown();
 
-        void runPublisherThread();
+        unsigned int _publisherLcore = LCORE_ID_ANY;
 
     };
 
