@@ -73,6 +73,11 @@ OS: Linux
 
 ## Installation steps
 1 Clone the repository: ```git clone git@github.com:Iskander919/market-data-transmitter```\
-2 Configure the project: '''cmake -S . -B build'''\
-3 Build the project: '''cmake --build build'''
+2 Configure the project: ```cmake -S . -B build```\
+3 Build the project: ```cmake --build build```\
+4 Launch the project:\
+4.1 Locally: ```./market_data_transmitter -l 0,1 --main-lcore=0 \
+  --no-pci --no-huge --no-shconf --no-telemetry \
+  --vdev=net_pcap0,tx_pcap=updates.pcap```
+
 
